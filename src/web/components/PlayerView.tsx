@@ -37,12 +37,14 @@ export default function PlayerView({
   onAlign,
   onDelete,
   busy,
+  msg,
 }: {
   resource: Resource;
   onTranscribe?: () => void;
   onAlign?: () => void;
   onDelete?: () => void;
   busy?: boolean;
+  msg?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -328,9 +330,11 @@ export default function PlayerView({
     <div className="h-full min-w-0 flex">
       {/* Main column */}
       <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
-        {/* Header */}
-        <div className="px-6 h-14 shrink-0 relative flex items-center border-b">
-          {/* Right: player actions + speed + panel close, grouped together */}
+        {/* Slim toolbar — controls grouped on the right */}
+        <div className="px-4 py-2 shrink-0 flex items-center gap-1 border-b">
+          {msg && (
+            <span className="text-xs text-muted-foreground truncate pr-3">{msg}</span>
+          )}
           <div className="ml-auto flex items-center gap-1">
             <button
               className={`icon-btn ${playerTab === "transcript" ? "ring-1 ring-primary" : ""}`}
@@ -388,13 +392,28 @@ export default function PlayerView({
             )}
             <SpeedControl mediaRef={mediaRef} />
             <button
-              className="toggle-circle-btn"
-              onClick={() => setPanel(null)}
-              disabled={!panel}
-              title={panel ? "Close panel" : "No panel open"}
-              aria-label="Close right panel"
+              className={`icon-btn ${panel ? "ring-1 ring-primary" : ""}`}
+              onClick={() =>
+                setPanel(
+                  panel
+                    ? null
+                    : {
+                        text: "",
+                        context: "",
+                        isWord: false,
+                        defaultTab: "note",
+                        thread: resource.id,
+                        article: transcriptClean,
+                        title: resource.name,
+                        refreshKey: hlRefresh,
+                      }
+                )
+              }
+              title={panel ? "Close panel" : "Open panel"}
+              aria-label={panel ? "Close panel" : "Open panel"}
+              aria-pressed={!!panel}
             >
-              <IconPanelLeft size={18} />
+              <IconPanelLeft size={16} />
             </button>
           </div>
         </div>
@@ -476,12 +495,12 @@ export default function PlayerView({
             {playerTab === "transcript" ? (
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 <div className="flex items-center justify-between px-1 pt-1 pb-2 shrink-0">
-                  <span className="text-sm font-medium">字幕 Subtitles</span>
+                  <span className="text-sm font-medium">Subtitles</span>
                   <button
                     className="btn btn-ghost text-xs"
                     onClick={() => setShowSubs((v) => !v)}
                   >
-                    {showSubs ? "隐藏 Hide" : "显示 Show"}
+                    {showSubs ? "Hide" : "Show"}
                   </button>
                 </div>
                 {showSubs && (

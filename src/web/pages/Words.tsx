@@ -177,6 +177,9 @@ export default function Words() {
                         onClick={(e) => { e.stopPropagation(); remove(word.id); }}
                         title="Delete">✕</span>
                     </div>
+                    <div className="text-[10px] text-muted-foreground mt-1">
+                      {new Date(word.createdAt).toLocaleDateString()}
+                    </div>
                   </div>
                 );
               })}

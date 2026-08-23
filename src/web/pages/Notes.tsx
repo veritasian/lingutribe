@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Note, type Highlight, HIGHLIGHT_COLORS, type Resource } from "../api";
 import { IconDownload, IconTrash } from "../components/Icon";
 
-const fmt = (ts: number) => new Date(ts).toLocaleString("zh-CN");
+const fmt = (ts: number) => new Date(ts).toLocaleString("en-US");
 const pad = (n: number) => String(n).padStart(2, "0");
 const nKey = (id: string) => `n:${id}`;
 const hKey = (id: string) => `h:${id}`;
@@ -103,26 +103,26 @@ export default function Notes() {
     const insights = selNotes.filter((n) => n.resourceId);
     const generals = selNotes.filter((n) => !n.resourceId);
     if (insights.length) {
-      L.push("## 本章心得", "");
+      L.push("## Chapter notes", "");
       for (const n of insights) {
         const name = resName(n.resourceId);
-        L.push(name ? `### ${name}` : "### 心得", "");
+        L.push(name ? `### ${name}` : "### Note", "");
         L.push(`> ${q(n.body || n.title || "")}`, "", `> *${fmt(n.createdAt)}*`, "");
       }
     }
     if (generals.length) {
-      L.push("## 随想", "");
+      L.push("## Free notes", "");
       for (const n of generals) {
         L.push(`> ${q(n.body || n.title || "")}`, "", `> *${fmt(n.createdAt)}*`, "");
       }
     }
     if (selHls.length) {
-      L.push("## 划词摘录", "");
+      L.push("## Excerpts", "");
       for (const h of selHls) {
         const name = resName(h.resourceId);
-        L.push(name ? `### ${name}` : "### 摘录", "");
+        L.push(name ? `### ${name}` : "### Excerpt", "");
         L.push(`> ${q(h.text)}`);
-        if (h.note) L.push("", `> **批注：** ${q(h.note)}`);
+        if (h.note) L.push("", `> **Annotation:** ${q(h.note)}`);
         L.push("", `> *${fmt(h.createdAt)}*`, "");
       }
     }
@@ -141,7 +141,7 @@ export default function Notes() {
       <div className="px-6 py-4 border-b shrink-0">
         <h2 className="text-[15px] font-semibold">Notes</h2>
         <p className="text-xs text-muted-foreground">
-          心得 · 随想 · 划词摘录（含批注），勾选后一键导出 Markdown
+          Chapter notes · free notes · excerpts (with annotations). Select items, then export to Markdown.
         </p>
       </div>
 
@@ -157,21 +157,21 @@ export default function Notes() {
                 onChange={toggleAll}
                 className="h-4 w-4"
               />
-              全选（已选 {selected.size} 项）
+              Select all (selected {selected.size} items)
             </label>
             <button
               className="btn btn-primary inline-flex items-center gap-1"
               disabled={selected.size === 0}
               onClick={exportMd}
-              title="将勾选内容导出为 Markdown 文件"
+              title="Export selected content as a Markdown file"
             >
-              <IconDownload size={15} /> 导出 MD
+              <IconDownload size={15} /> Export MD
             </button>
           </div>
 
           {notes.length === 0 && highlights.length === 0 && (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              还没有笔记。在音频/视频/阅读页划词高亮、写心得后，会出现在这里。
+              No notes yet. Highlight text or write notes in the audio/video/reader pages and they will appear here.
             </p>
           )}
 
@@ -179,7 +179,7 @@ export default function Notes() {
           {insightNotes.length > 0 && (
             <section>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
-                本章心得（{insightNotes.length}）
+                Chapter notes ({insightNotes.length})
               </div>
               <div className="space-y-2">
                 {insightNotes.map((n) => {
@@ -202,8 +202,8 @@ export default function Notes() {
                           aria-label="选择此心得"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="text-[11px] text-muted-foreground mb-1">
-                            {name || "（无资源）"} · {fmt(n.createdAt)}
+                            <div className="text-[11px] text-muted-foreground mb-1">
+                            {name || "(no resource)"} · {fmt(n.createdAt)}
                           </div>
                           <p className="text-sm leading-relaxed whitespace-pre-wrap">
                             {n.body || n.title}
@@ -212,7 +212,7 @@ export default function Notes() {
                             <button
                               className="text-muted-foreground hover:text-red-500"
                               onClick={() => removeNoteItem(n.id)}
-                              title="删除"
+                              title="Delete"
                             >
                               <IconTrash size={14} />
                             </button>
@@ -230,7 +230,7 @@ export default function Notes() {
           {generalNotes.length > 0 && (
             <section>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
-                随想（{generalNotes.length}）
+                Free notes ({generalNotes.length})
               </div>
               <div className="space-y-2">
                 {generalNotes.map((n) => {
@@ -256,7 +256,7 @@ export default function Notes() {
                             <button
                               className="text-muted-foreground hover:text-red-500"
                               onClick={() => removeNoteItem(n.id)}
-                              title="删除"
+                              title="Delete"
                             >
                               <IconTrash size={14} />
                             </button>
@@ -274,7 +274,7 @@ export default function Notes() {
           {highlights.length > 0 && (
             <section>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
-                划词摘录（{highlights.length}）
+                Excerpts ({highlights.length})
               </div>
               <div className="space-y-2">
                 {highlights.map((h) => {
@@ -301,7 +301,7 @@ export default function Notes() {
                               style={{ background: colorBg[h.color] || "#eab308" }}
                             />
                             <span className="text-[11px] text-muted-foreground">
-                              {name || "（无资源）"} · {fmt(h.createdAt)}
+                              {name || "(no resource)"} · {fmt(h.createdAt)}
                             </span>
                           </div>
                           <p className="text-sm leading-relaxed mt-1">{h.text}</p>
@@ -314,7 +314,7 @@ export default function Notes() {
                             <button
                               className="text-muted-foreground hover:text-red-500"
                               onClick={() => removeHighlightItem(h.id)}
-                              title="删除"
+                              title="Delete"
                             >
                               <IconTrash size={14} />
                             </button>

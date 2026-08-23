@@ -20,7 +20,7 @@ export default function SystemSection({
   /** Re-fetch settings + disk from the server (used after saving). */
   reload: () => void;
 }) {
-  const [theme, setTheme] = useState(localStorage.getItem("lingo-theme") || "light");
+  const [theme, setTheme] = useState(localStorage.getItem("lingo-theme") || "dark");
 
   function setThemeMode(t: string) {
     setTheme(t);
@@ -49,7 +49,7 @@ export default function SystemSection({
           <option value="system">System</option>
         </select>
         <p className="text-xs text-muted-foreground">
-          Light is the default Apple-style look; “System” follows your OS appearance.
+          Dark is the default minimal AI-tool look; “System” follows your OS appearance.
         </p>
       </section>
 
@@ -64,7 +64,7 @@ export default function SystemSection({
               onChange={(v) => switchLang(v.target.value as "en" | "zh")}
             >
               <option value="en">English</option>
-              <option value="zh">中文</option>
+              <option value="zh">Chinese</option>
             </select>
           </label>
           <label className="flex-1">

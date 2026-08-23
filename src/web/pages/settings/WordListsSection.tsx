@@ -1,6 +1,7 @@
-// Settings → Word Lists tab：自定义单词表（四级/六级/考研/雅思…）。
-// 词表本体存 library/wordlists/*.txt（每行「词头 TAB 释义…」或每行一词），
-// 支持粘贴多行文本或上传 .txt；导入后自动去重并在 Layout 统计页提供过滤。
+// Settings → Word Lists tab: custom word lists (CET-4 / CET-6 / GRE / IELTS…).
+// Lists are stored as library/wordlists/*.txt (each line "head TAB definition…"
+// or one word per line). Supports pasting multi-line text or uploading .txt;
+// imported lists are auto-deduplicated and usable as a filter on the Layout page.
 import { useEffect, useRef, useState } from "react";
 import { api, type WordListMeta } from "../../api";
 
@@ -16,7 +17,7 @@ export default function WordListsSection() {
     try {
       setLists(await api.listWordLists());
     } catch (e: any) {
-      setMsg(`加载失败: ${e.message}`);
+      setMsg(`Failed to load: ${e.message}`);
     }
   }
   useEffect(() => {
@@ -26,23 +27,23 @@ export default function WordListsSection() {
   async function doImport(text: string) {
     const n = name.trim();
     if (!n) {
-      setMsg("请先填写词表名称（如：雅思 / 四级 / 六级 / 考研）");
+      setMsg("Enter a list name first (e.g. IELTS / CET-4 / CET-6 / GRE)");
       return;
     }
     if (!text.trim()) {
-      setMsg("词表内容为空");
+      setMsg("The word list is empty");
       return;
     }
     setBusy(true);
     setMsg("");
     try {
-      const row = await api.importWordList(n, text);
-      setMsg(`已导入「${row.name}」· ${row.count} 个单词 ✓`);
+      const row = await api.importWordList(n,  text);
+      setMsg(`Imported "${row.name}" · ${row.count} words ✓`);
       setName("");
       setContent("");
       await load();
     } catch (e: any) {
-      setMsg(`导入失败: ${e.message}`);
+      setMsg(`Import failed: ${e.message}`);
     } finally {
       setBusy(false);
     }
@@ -56,12 +57,12 @@ export default function WordListsSection() {
     setMsg("");
     try {
       const row = await api.importWordListFile(n, f);
-      setMsg(`已导入「${row.name}」· ${row.count} 个单词 ✓`);
+      setMsg(`Imported "${row.name}" · ${row.count} words ✓`);
       setName("");
       setContent("");
       await load();
     } catch (err: any) {
-      setMsg(`导入失败: ${err.message}`);
+      setMsg(`Import failed: ${err.message}`);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -78,17 +79,18 @@ export default function WordListsSection() {
       <div>
         <div className="text-[15px] font-semibold">Word Lists</div>
         <div className="text-xs text-muted-foreground mt-1">
-          自定义单词表（四级 / 六级 / 考研 / 雅思…）。导入后可在 Layout 统计页
-          「Word list filter」中选择，只展示非该词表的内容（默认全部 = COCA）。
+          Custom word lists (CET-4 / CET-6 / GRE / IELTS…). After importing, you can
+          select one in the "Word list filter" on the Layout page to focus on words
+          outside that list (default = all / COCA).
         </div>
       </div>
 
       {msg && <div className="text-xs text-primary/90">{msg}</div>}
 
-      {/* 已有词表 */}
+      {/* Existing lists */}
       <div className="space-y-1.5">
         {lists.length === 0 && (
-          <div className="text-sm text-muted-foreground">还没有自定义词表。</div>
+          <div className="text-sm text-muted-foreground">No custom word lists yet.</div>
         )}
         {lists.map((l) => (
           <div key={l.id} className="flex items-center gap-2 rounded-lg border px-3 py-2 bg-muted/30">
@@ -106,19 +108,19 @@ export default function WordListsSection() {
         ))}
       </div>
 
-      {/* 新增 */}
+      {/* Add new */}
       <div className="rounded-lg border p-4 space-y-2.5">
         <div className="text-sm font-medium">Add word list</div>
         <input
           className="input w-full"
-          placeholder="名称（如：雅思 / 四级 / 六级 / 考研）"
+          placeholder="Name (e.g. IELTS / CET-4 / CET-6 / GRE)"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <textarea
           className="textarea w-full"
           rows={6}
-          placeholder={"粘贴词表（每行：词头 TAB 释义… 或 每行一词）\n\n示例：\nabandon\tv. 放弃\nability\tn. 能力"}
+          placeholder={"Paste a list (one word per line, or word[TAB]definition per line):\nexample:\napple\ta red fruit\nbook\ta written work"}
           value={content}
           onChange={(e) => setContent(e.target.value)}
         />
@@ -128,19 +130,20 @@ export default function WordListsSection() {
             disabled={busy || !name.trim() || !content.trim()}
             onClick={() => doImport(content)}
           >
-            {busy ? "Importing…" : "粘贴导入"}
+            {busy ? "Importing…" : "Import from text"}
           </button>
           <button
             className="btn btn-secondary"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
           >
-            上传 .txt 文件
+            Upload .txt file
           </button>
           <input ref={fileRef} type="file" hidden accept=".txt,.md,.tsv,text/plain" onChange={onUpload} />
         </div>
         <div className="text-[10px] text-muted-foreground">
-          支持 UTF-8 / GBK 编码；词头自动小写去重（保留首次出现的释义行）；空行与 # 注释行忽略。
+          UTF-8 / GBK encoding supported; head words are lowercased and deduplicated
+          (first definition kept); blank lines and # comment lines are ignored.
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   IconChevronRight,
   IconPlus,
   IconAlign,
+  IconDots,
 } from "../components/Icon";
 
 type Tab = "audio" | "video";
@@ -29,6 +30,9 @@ export default function Resources() {
   const [mode, setMode] = useState<"file" | "url">("file");
   const [urlInput, setUrlInput] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
 
   // Align modal — lets the user align the audio to a known/corrected
   // transcript (or just the existing one) for precise word timing.
@@ -56,6 +60,14 @@ export default function Resources() {
   useEffect(() => {
     load();
   }, []);
+
+  // Close the per-item dropdown when navigating away / clicking elsewhere.
+  useEffect(() => {
+    if (!menuId) return;
+    const onDoc = () => setMenuId(null);
+    document.addEventListener("click", onDoc);
+    return () => document.removeEventListener("click", onDoc);
+  }, [menuId]);
 
   // Auto-select the first resource in the list when entering the tab.
   useEffect(() => {
@@ -107,6 +119,31 @@ export default function Resources() {
   async function remove(r: Resource) {
     await api.deleteResource(r.id);
     if (active?.id === r.id) setActive(null);
+    await load();
+  }
+
+  function startRename(r: Resource) {
+    setRenaming(r.id);
+    setRenameValue(r.name);
+    setMenuId(null);
+  }
+
+  async function commitRename() {
+    if (!renaming) return;
+    const name = renameValue.trim();
+    if (name) {
+      await api.renameResource(renaming, name);
+      setItems((items) =>
+        items.map((r) => (r.id === renaming ? { ...r, name } : r))
+      );
+      if (active?.id === renaming) setActive({ ...active, name });
+    }
+    setRenaming(null);
+  }
+
+  async function toggleArchive(r: Resource) {
+    await api.archiveResource(r.id, true);
+    setMenuId(null);
     await load();
   }
 
@@ -244,11 +281,76 @@ export default function Resources() {
           {filtered.map((r) => (
             <div
               key={r.id}
-              className={`sidebar-item ${active?.id === r.id ? "active" : ""}`}
-              onClick={() => setActive(r)}
+              className={`sidebar-item relative ${active?.id === r.id ? "active" : ""} ${renaming === r.id ? "flex-col items-start gap-1" : "items-center"}`}
+              onClick={() => renaming !== r.id && setActive(r)}
             >
-              {r.type === "audio" ? <IconAudio size={18} /> : <IconVideo size={18} />}
-              <span className="truncate flex-1">{r.name}</span>
+              {renaming === r.id ? (
+                <div className="w-full" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    className="input w-full"
+                    style={{ padding: "4px 8px" }}
+                    value={renameValue}
+                    autoFocus
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitRename();
+                      if (e.key === "Escape") setRenaming(null);
+                    }}
+                    onBlur={commitRename}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 w-full min-w-0">
+                    {r.type === "audio" ? <IconAudio size={18} /> : <IconVideo size={18} />}
+                    <span className="truncate flex-1">{r.name}</span>
+                    <button
+                      className="text-muted-foreground hover:text-foreground shrink-0"
+                      title="More"
+                      aria-label="More actions"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuId(menuId === r.id ? null : r.id);
+                      }}
+                    >
+                      <IconDots size={16} />
+                    </button>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground w-full pl-7">
+                    {new Date(r.createdAt).toLocaleDateString()}
+                  </div>
+                </>
+              )}
+
+              {menuId === r.id && renaming !== r.id && (
+                <div
+                  className="absolute right-2 z-20 w-32 rounded-lg border border-border bg-popover p-1"
+                  style={{ boxShadow: "0 6px 20px rgba(0,0,0,0.35)" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    className="sidebar-item w-full justify-start text-[13px]"
+                    onClick={() => startRename(r)}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    className="sidebar-item w-full justify-start text-[13px]"
+                    onClick={() => toggleArchive(r)}
+                  >
+                    Archive
+                  </button>
+                  <button
+                    className="sidebar-item w-full justify-start text-[13px] text-red-500"
+                    onClick={() => {
+                      setMenuId(null);
+                      remove(r);
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -267,7 +369,6 @@ export default function Resources() {
             <IconChevronRight size={18} />
           </button>
         )}
-        {msg && <div className="text-xs text-muted-foreground mb-3 px-6 pt-4">{msg}</div>}
         {!active && (
           <div className="p-6 text-muted-foreground">Select a {tab} resource to view.</div>
         )}
@@ -275,6 +376,7 @@ export default function Resources() {
           <PlayerView
             resource={active}
             busy={busy}
+            msg={msg}
             onTranscribe={() => transcribe(active)}
             onAlign={() => openAlign(active)}
             onDelete={() => remove(active)}

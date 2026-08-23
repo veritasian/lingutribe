@@ -363,33 +363,7 @@ export default function WordPanel({
       />
       <style>{`@keyframes wp-slide-in { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }`}</style>
 
-      {/* Header */}
-      <div className="px-4 py-3 border-b flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="text-base font-semibold truncate flex items-center gap-2">
-            <span>{data.text || data.title || "…"}</span>
-            {realBand && realBand !== "above" && realRank != null && (
-              <span
-                className="text-[10px] px-1.5 py-0.5 rounded"
-                style={{ background: `rgba(${bandRgb(realBand)},0.18)`, color: bandColor(realBand) }}
-                title={`COCA rank #${realRank}`}
-              >
-                COCA {realBand}
-              </span>
-            )}
-          </div>
-          {data.context && (
-            <div className="text-xs text-muted-foreground mt-1 line-clamp-2 italic">
-              “{data.context}”
-            </div>
-          )}
-        </div>
-        <button className="btn btn-ghost px-2" onClick={onClose} title="Close">
-          ✕
-        </button>
-      </div>
-
-      {/* Tabs (hidden when dictOnly) */}
+      {/* Tabs (hidden when dictOnly) — no header, no close X */}
       {!dictOnly && (
         <div className="flex border-b text-sm">
           {(["dict", "note", "ask"] as const).map((t) => (
@@ -458,8 +432,8 @@ export default function WordPanel({
                     </div>
                   )}
                   {lookup.lemmatized && lookup.lemma && (
-                    <div className="text-[11px] mt-1 text-primary/90">
-                      变形 of “{lookup.lemma}” · inflected form
+                    <div className="text-[11px] mt-1 text-primary/ 90">
+                      Variant of "{lookup.lemma}" · inflected form
                     </div>
                   )}
                 </div>
@@ -518,14 +492,14 @@ export default function WordPanel({
 
         {tab === "note" && (
           <div className="space-y-5">
-            {/* 摘录批注 */}
+            {/* Excerpts & annotations */}
             <div>
               <div className="text-[13px] font-medium mb-1.5">
-                摘录批注{hls.length > 0 ? `（${hls.length}）` : ""}
+                Excerpts &amp; Notes{hls.length > 0 ? ` (${hls.length})` : ""}
               </div>
               {hls.length === 0 && (
                 <div className="text-xs text-muted-foreground">
-                  在正文中划选文字并点击 Highlight 后，摘录会出现在这里，可写批注。
+                  Select text in the transcript and click Highlight to save it here, then add your annotation below.
                 </div>
               )}
               <div className="space-y-2">
@@ -551,7 +525,7 @@ export default function WordPanel({
                       <textarea
                         className="input w-full mt-1.5"
                         rows={2}
-                        placeholder="给这段摘录写点批注…（自动保存）"
+                        placeholder="Add a note for this excerpt… (auto-saved)"
                         value={h.note}
                         onChange={(e) => onHlNote(h.id, e.target.value)}
                       />

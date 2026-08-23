@@ -96,7 +96,8 @@ function migrate(d: Database.Database) {
       words TEXT,
       note TEXT,
       createdAt INTEGER NOT NULL,
-      updatedAt INTEGER NOT NULL
+      updatedAt INTEGER NOT NULL,
+      archived INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS words (
@@ -147,6 +148,7 @@ function migrate(d: Database.Database) {
   // Backfill: add the words column to databases created before this migration.
   const resCols = (d.pragma('table_info(resources)') as any[]).map((c: any) => c.name);
   if (!resCols.includes('words')) d.exec('ALTER TABLE resources ADD COLUMN words TEXT');
+  if (!resCols.includes('archived')) d.exec('ALTER TABLE resources ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
 }
 
 // --- generic helpers ---

@@ -57,10 +57,11 @@ body {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: none;
 }
 
 .sidebar-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -76,9 +77,20 @@ body {
   color: hsl(var(--foreground));
 }
 .sidebar-item.active {
-  background: hsl(var(--primary) / 0.12);
-  color: hsl(var(--primary));
+  background: hsl(var(--accent));
+  color: hsl(var(--foreground));
   font-weight: 500;
+}
+/* subtle left marker for the active nav item — restrained, no strong color */
+.sidebar-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18%;
+  bottom: 18%;
+  width: 2px;
+  border-radius: 2px;
+  background: hsl(var(--primary) / 0.85);
 }
 
 .btn {
@@ -95,11 +107,12 @@ body {
   transition: filter 0.12s ease, background 0.12s ease;
 }
 .btn-primary {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
 }
 .btn-primary:hover {
-  filter: brightness(1.05);
+  background: hsl(var(--accent));
 }
 .btn-secondary {
   background: hsl(var(--secondary));
@@ -238,23 +251,25 @@ body {
   background-clip: padding-box;
 }
 
-/* ---- Dark theme (Apple-inspired near-black paper) ---- */
+/* ---- Dark theme (modern, near-black, minimal AI-tool aesthetic) ----
+   Near-black paper, slightly lighter sidebar, low-contrast surfaces,
+   flat (minimal shadows/borders), restrained accent usage. */
 .dark {
-  --background: 240 6% 10%;
-  --foreground: 0 0% 96%;
-  --card: 240 6% 13%;
-  --card-foreground: 0 0% 96%;
-  --popover: 240 6% 14%;
-  --primary: 211 100% 56%;
+  --background: 240 5% 5%;      /* near-black page */
+  --foreground: 0 0% 88%;       /* low-saturation light text */
+  --card: 240 5% 8%;            /* content surfaces */
+  --card-foreground: 0 0% 88%;
+  --popover: 240 5% 9%;
+  --primary: 217 91% 60%;       /* blue accent (interactive emphasis only) */
   --primary-foreground: 0 0% 100%;
-  --secondary: 240 5% 18%;
-  --muted: 240 5% 17%;
-  --muted-foreground: 240 5% 64%;
-  --accent: 240 5% 21%;
-  --border: 240 5% 22%;
-  --input: 240 5% 22%;
-  --ring: 211 100% 56%;
-  --sidebar: 240 6% 11%;
+  --secondary: 240 4% 14%;
+  --muted: 240 4% 12%;
+  --muted-foreground: 240 4% 58%;
+  --accent: 240 4% 16%;
+  --border: 240 4% 16%;         /* low-contrast dividers */
+  --input: 240 4% 13%;
+  --ring: 217 91% 60%;
+  --sidebar: 240 5% 7%;         /* a touch lighter than content */
 }
 .dark body {
   background: hsl(var(--background));
@@ -880,23 +895,18 @@ body {
 }
 
 /* Floating selection toolbar (Copy / Ask AI / Read) shown on text selection
-   in the Read page. */
+   in the Read page. Flat, no shadow / animation. */
 .sel-toolbar {
   position: fixed;
   z-index: 60;
   display: flex;
   align-items: center;
   gap: 2px;
-  background: hsl(var(--card));
+  background: hsl(var(--popover));
   border: 1px solid hsl(var(--border));
   border-radius: 10px;
   padding: 4px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-  animation: sel-toolbar-in 0.12s ease-out;
-}
-@keyframes sel-toolbar-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
+  box-shadow: none;
 }
 .sel-toolbar-btn {
   appearance: none;
@@ -1131,12 +1141,13 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Chat page — ChatGPT-style bubbles
+   Chat page — local LLM client (left sessions + right chat window)
+   Low-contrast dark surfaces; user/send use blue accent only.
    ------------------------------------------------------------------------- */
 .chat-row {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 12px;
 }
 .chat-row-user {
   flex-direction: row-reverse;
@@ -1154,34 +1165,42 @@ body {
   color: #fff;
 }
 .chat-avatar-bot {
-  background: hsl(var(--primary));
-}
-.chat-avatar-user {
-  background: hsl(var(--muted-foreground));
-}
-.chat-bubble {
-  max-width: 78%;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 14px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.chat-bubble-user {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground, #fff));
-  border-bottom-right-radius: 4px;
-}
-.chat-bubble-assistant {
   background: hsl(var(--secondary));
   color: hsl(var(--foreground));
-  border-bottom-left-radius: 4px;
+  border: 1px solid hsl(var(--border));
+}
+.chat-avatar-user {
+  background: hsl(var(--primary));
+}
+.chat-bubble {
+  max-width: 80%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+.chat-bubble-user {
+  color: hsl(var(--primary));
+}
+.chat-bubble-assistant {
+  color: hsl(var(--foreground));
+}
+/* User bubble: no background fill (plain text only). */
+.chat-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
 }
 .chat-input {
   resize: none;
-  max-height: 160px;
-  border-radius: 12px;
+  max-height: 200px;
+  border-radius: 16px;
 }
 /* typing indicator */
 .chat-typing {

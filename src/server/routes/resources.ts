@@ -24,10 +24,12 @@ interface ResourcesCtx {
 export function registerResourcesRoutes(app: express.Express, ctx: ResourcesCtx) {
   const { now, readSettings, upload } = ctx;
 // --- Resources ---
-app.get("/api/resources", (_req, res) => {
-  const rows = getDb()
-    .prepare("SELECT * FROM resources ORDER BY createdAt DESC")
-    .all();
+app.get("/api/resources", (req, res) => {
+  const includeArchived = req.query.includeArchived === "1" || req.query.includeArchived === "true";
+  const sql = includeArchived
+    ? "SELECT * FROM resources ORDER BY createdAt DESC"
+    : "SELECT * FROM resources WHERE archived = 0 ORDER BY createdAt DESC";
+  const rows = getDb().prepare(sql).all();
   res.json(rows);
 });
 
@@ -98,9 +100,20 @@ app.delete("/api/resources/:id", (req, res) => {
 
 app.put("/api/resources/:id", (req, res) => {
   const b = req.body;
-  getDb().prepare(
-    "UPDATE resources SET transcript=?, words=?, note=?, updatedAt=? WHERE id=?"
-  ).run(b.transcript ?? "", b.words ?? "", b.note ?? "", now(), req.params.id);
+  const fields: string[] = [];
+  const vals: any[] = [];
+  if (b.transcript !== undefined) { fields.push("transcript=?"); vals.push(b.transcript); }
+  if (b.words !== undefined) { fields.push("words=?"); vals.push(b.words); }
+  if (b.note !== undefined) { fields.push("note=?"); vals.push(b.note); }
+  if (b.name !== undefined) { fields.push("name=?"); vals.push(b.name); }
+  if (b.archived !== undefined) { fields.push("archived=?"); vals.push(b.archived ? 1 : 0); }
+  if (fields.length === 0) {
+    return res.json({ ok: true, noop: true });
+  }
+  fields.push("updatedAt=?");
+  vals.push(now());
+  vals.push(req.params.id);
+  getDb().prepare(`UPDATE resources SET ${fields.join(", ")} WHERE id=?`).run(...vals);
   res.json({ ok: true });
 });
 
@@ -291,6 +304,92 @@ app.post("/api/resources/:id/align", async (req, res) => {
  * If words are in the DB but the cache file is missing/stale, the server
  * regenerates the cache synchronously (skipping peaks if ffmpeg fails).
  */
+/**
+ * GET /api/activity
+ *
+ * Returns a unified, timestamped activity feed across all learning artefacts:
+ * resources (audio/video/read=news), words, notes, highlights, and AI chat
+ * conversations. Designed so the Analytics page can correlate "what happened at
+ * time X" and let an agent or the local LLM summarize learning behavior.
+ *
+ * Optional query: ?range=week|month|year|all (default all). Filters by createdAt.
+ * Response:
+ *   {
+ *     generatedAt, range,
+ *     items: [ { id, kind, label, createdAt } ],
+ *     summary: {
+ *       total,
+ *       byKind: { audio, video, read, word, note, highlight, comment, chat },
+ *       byDay: { "YYYY-MM-DD": n }
+ *     }
+ *   }
+ */
+app.get("/api/activity", (req, res) => {
+  const range = (req.query.range as string) || "all";
+  const db = getDb();
+  const now = Date.now();
+  let minTs = 0;
+  if (range === "week") minTs = now - 7 * 24 * 3600 * 1000;
+  else if (range === "month") minTs = now - 30 * 24 * 3600 * 1000;
+  else if (range === "year") minTs = now - 365 * 24 * 3600 * 1000;
+
+  const resRows = db
+    .prepare("SELECT id, type, name, createdAt FROM resources WHERE createdAt >= ?")
+    .all(minTs) as any[];
+  const wordRows = db
+    .prepare("SELECT id, term, createdAt FROM words WHERE createdAt >= ?")
+    .all(minTs) as any[];
+  // Notes = free-form notes / 随想 (general reflections not tied to a resource).
+  const noteRows = db
+    .prepare("SELECT id, title, createdAt FROM notes WHERE createdAt >= ? AND (resourceId IS NULL OR resourceId = '')")
+    .all(minTs) as any[];
+  // Highlights = 划词摘录 (highlighted excerpts with optional annotations).
+  const highlightRows = db
+    .prepare("SELECT id, text, createdAt FROM highlights WHERE createdAt >= ?")
+    .all(minTs) as any[];
+  // AI conversations = distinct chat threads (one per distinct thread id).
+  const chatRows = db
+    .prepare(
+      "SELECT thread, MIN(createdAt) AS createdAt FROM chat_messages WHERE createdAt >= ? GROUP BY thread"
+    )
+    .all(minTs) as any[];
+
+  const items: any[] = [];
+  for (const r of resRows) {
+    const kind = r.type === "audio" ? "audio" : r.type === "video" ? "video" : "read";
+    items.push({ id: r.id, kind, label: r.name, createdAt: r.createdAt });
+  }
+  for (const w of wordRows) {
+    items.push({ id: w.id, kind: "word", label: w.term, createdAt: w.createdAt });
+  }
+  for (const n of noteRows) {
+    items.push({ id: n.id, kind: "note", label: n.title, createdAt: n.createdAt });
+  }
+  for (const h of highlightRows) {
+    items.push({ id: h.id, kind: "highlight", label: h.text, createdAt: h.createdAt });
+  }
+  for (const c of chatRows) {
+    items.push({ id: c.thread, kind: "chat", label: "AI conversation", createdAt: c.createdAt });
+  }
+  items.sort((a, b) => a.createdAt - b.createdAt);
+
+  const byKind: Record<string, number> = {};
+  const byDay: Record<string, number> = {};
+  const dayKey = (ts: number) => new Date(ts).toISOString().slice(0, 10);
+  for (const it of items) {
+    byKind[it.kind] = (byKind[it.kind] || 0) + 1;
+    const d = dayKey(it.createdAt);
+    byDay[d] = (byDay[d] || 0) + 1;
+  }
+
+  res.json({
+    generatedAt: now,
+    range,
+    items,
+    summary: { total: items.length, byKind, byDay },
+  });
+});
+
 app.get("/api/resources/:id/analysis", async (req, res) => {
   const row = getDb().prepare("SELECT * FROM resources WHERE id=?").get(req.params.id) as any;
   if (!row) return res.status(404).json({ error: "not found" });

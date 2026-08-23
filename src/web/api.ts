@@ -176,6 +176,18 @@ export const api = {
     req(`/api/resources/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   saveResource: (id: string, patch: Partial<Resource>) =>
     req(`/api/resources/${id}`, { method: "PUT", body: JSON.stringify(patch) }),
+  renameResource: (id: string, name: string) =>
+    req(`/api/resources/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  archiveResource: (id: string, archived: boolean) =>
+    req(`/api/resources/${id}`, { method: "PUT", body: JSON.stringify({ archived }) }),
+  /** Unified timestamped activity feed (resources/words/notes/highlights/chat) for analytics. */
+  getActivity: (range: "week" | "month" | "year" | "all" = "all") =>
+    req<{
+      generatedAt: number;
+      range: string;
+      items: { id: string; kind: string; label: string; createdAt: number }[];
+      summary: { total: number; byKind: Record<string, number>; byDay: Record<string, number> };
+    }>(`/api/activity?range=${range}`),
   transcribeResource: (id: string, language?: string) =>
     req(`/api/resources/${id}/transcribe`, { method: "POST", body: JSON.stringify({ language }) }),
   // Forced alignment: align the resource audio to a known transcript to get
